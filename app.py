@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import ast
+import io
 import json
-import sys
+import traceback
+from contextlib import redirect_stdout
 from pathlib import Path
+from typing import Any
 
 import streamlit as st
 
 
 # ============================================================
-# CPU123 PYTHON COMPILER - STREAMLIT WEB APPLICATION
+# CPU123 PYTHON COMPILER - STREAMLIT WEB IDE
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -25,7 +28,7 @@ st.set_page_config(
 
 
 # ============================================================
-# CUSTOM CSS
+# CUSTOM STYLING
 # ============================================================
 
 st.markdown(
@@ -37,55 +40,239 @@ st.markdown(
     }
 
     .main-title {
-        font-size: 38px;
+        font-size: 36px;
         font-weight: 800;
         color: #38bdf8;
-        margin-bottom: 5px;
     }
 
     .subtitle {
+        color: #94a3b8;
         font-size: 15px;
-        color: #94a3b8;
-        margin-bottom: 25px;
     }
 
-    .info-card {
-        background: #172033;
-        padding: 18px;
-        border-radius: 12px;
-        border: 1px solid #334155;
-        margin-bottom: 12px;
-    }
-
-    .info-label {
-        color: #94a3b8;
-        font-size: 13px;
-    }
-
-    .info-value {
-        color: #38bdf8;
-        font-size: 25px;
-        font-weight: bold;
-    }
-
-    div.stButton > button {
-        background-color: #0284c7;
-        color: white;
+    .stButton > button {
+        width: 100%;
         border-radius: 8px;
-        border: none;
         font-weight: bold;
-        padding: 10px 20px;
-    }
-
-    div.stButton > button:hover {
-        background-color: #0369a1;
-        color: white;
+        min-height: 42px;
     }
 
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+# ============================================================
+# DEFAULT SOURCE
+# ============================================================
+
+DEFAULT_SOURCE = """# CPU123 Python Compiler
+# Sample program
+
+a = 10
+b = 20
+
+c = a + b
+
+print(c)
+"""
+
+
+# ============================================================
+# SESSION STATE
+# ============================================================
+
+defaults = {
+    "cpu123_source": DEFAULT_SOURCE,
+    "cpu123_ir": None,
+    "cpu123_ir_text": "",
+    "cpu123_build": None,
+    "cpu123_execution": None,
+    "cpu123_java": "",
+    "cpu123_error": "",
+    "cpu123_status": "Ready",
+    "cpu123_action": "",
+}
+
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+
+# ============================================================
+# COMPILER PIPELINE
+# These functions reuse the existing project modules.
+# ============================================================
+
+def build_ir(source: str) -> Any:
+    """Generate intermediate representation."""
+
+    if not source.strip():
+        raise RuntimeError(
+            "The editor is empty. Enter a Python program first."
+        )
+
+    try:
+        from intermediate.ir_generator import IRGenerator
+
+    except ImportError as exc:
+        raise RuntimeError(
+            "Could not import intermediate.ir_generator.IRGenerator. "
+            "Check your intermediate package and dependencies."
+        ) from exc
+
+    generator = IRGenerator()
+
+    if not hasattr(generator, "generate"):
+        raise RuntimeError(
+            "IRGenerator does not implement generate(source)."
+        )
+
+    return generator.generate(source)
+
+
+def format_ir(program: Any) -> str:
+    """Format the IR using the project's existing display interface."""
+
+    display = getattr(program, "display", None)
+
+    if callable(display):
+        captured = io.StringIO()
+
+        with redirect_stdout(captured):
+            returned = display()
+
+        if isinstance(returned, str):
+            return returned
+
+        printed = captured.getvalue()
+
+        if printed.strip():
+            return printed
+
+    instructions = getattr(program, "instructions", None)
+
+    if instructions is None:
+        instructions = getattr(program, "code", None)
+
+    if instructions is not None:
+        try:
+            return "\n".join(
+                f"{index:04d}: {instruction}"
+                for index, instruction in enumerate(instructions)
+            )
+        except TypeError:
+            pass
+
+    return str(program)
+
+
+def compile_cpu123(source: str) -> dict:
+    """Run the existing IR and CPU123 backend pipeline."""
+
+    ir_program = build_ir(source)
+    ir_text = format_ir(ir_program)
+
+    try:
+        from backend.cpu123_codegen import CPU123CodeGenerator
+
+    except ImportError as exc:
+        raise RuntimeError(
+            "Could not import backend.cpu123_codegen.CPU123CodeGenerator."
+        ) from exc
+
+    backend = CPU123CodeGenerator()
+    result = backend.generate(ir_program)
+
+    return {
+        "ir": ir_program,
+        "ir_text": ir_text,
+        "build": result,
+    }
+
+
+def execute_cpu123(build_result: Any) -> Any:
+    """Execute compiled binary using the CPU123 virtual machine."""
+
+    try:
+        from cpu123.virtual_machine import CPU123VirtualMachine
+
+    except ImportError as exc:
+        raise RuntimeError(
+            "Could not import CPU123VirtualMachine. "
+            "Check cpu123/virtual_machine.py."
+        ) from exc
+
+    binary = getattr(build_result, "binary", None)
+
+    if binary is None:
+        raise RuntimeError(
+            "The CPU123 backend did not return a binary attribute."
+        )
+
+    virtual_machine = CPU123VirtualMachine()
+
+    return virtual_machine.run(binary)
+
+
+def generate_java_source(ir_program: Any) -> str:
+    """Generate Java source using the existing Java backend."""
+
+    try:
+        from java_backend.java_generator import JavaCodeGenerator
+
+    except ImportError as exc:
+        raise RuntimeError(
+            "Could not import JavaCodeGenerator. "
+            "Check java_backend/java_generator.py."
+        ) from exc
+
+    generator = JavaCodeGenerator(
+        class_name="CPU123Program",
+        strict=True,
+    )
+
+    return generator.generate(ir_program)
+
+
+def get_execution_output(execution: Any) -> str:
+    """Extract output and execution statistics."""
+
+    output_lines = getattr(execution, "output", [])
+
+    output_text = getattr(
+        execution,
+        "output_text",
+        None,
+    )
+
+    if not output_text:
+        if isinstance(output_lines, str):
+            output_text = output_lines
+        else:
+            output_text = "\n".join(
+                str(value) for value in output_lines
+            )
+
+    if not output_text:
+        output_text = (
+            "Program completed successfully. "
+            "No output was produced."
+        )
+
+    cycles = getattr(execution, "cycles", 0)
+    instructions = getattr(
+        execution,
+        "instructions_executed",
+        0,
+    )
+
+    return (
+        f"{output_text}\n\n"
+        f"Execution cycles: {cycles}\n"
+        f"Instructions executed: {instructions}"
+    )
 
 
 # ============================================================
@@ -99,7 +286,8 @@ st.markdown(
 
 st.markdown(
     '<div class="subtitle">'
-    'A Python source analysis environment for the CPU123 processor architecture.'
+    'Python source to CPU123 intermediate representation, '
+    'machine code and virtual-machine execution.'
     '</div>',
     unsafe_allow_html=True,
 )
@@ -112,12 +300,11 @@ st.divider()
 # ============================================================
 
 with st.sidebar:
+
     st.title("⚙️ CPU123 Studio")
 
-    st.markdown("### Navigation")
-
     page = st.radio(
-        "Select a section",
+        "Navigation",
         [
             "Compiler Dashboard",
             "Architecture",
@@ -127,89 +314,24 @@ with st.sidebar:
 
     st.divider()
 
-    st.markdown("### Processor Specifications")
+    st.subheader("Processor Specifications")
 
-    st.write("**Architecture:** CPU123")
-    st.write("**Instruction width:** 24-bit")
-    st.write("**General registers:** 16")
-    st.write("**ALU datapath:** 32-bit")
-    st.write("**DSP accumulator:** 64-bit")
+    st.write("Architecture: CPU123")
+    st.write("Instruction width: 24-bit")
+    st.write("General registers: 16")
+    st.write("ALU datapath: 32-bit")
+    st.write("DSP accumulator: 64-bit")
 
     st.divider()
 
+    st.write("**Compiler Status**")
+    st.info(st.session_state.cpu123_status)
+
     st.caption("CPU123 Python Compiler")
-    st.caption("Development build")
 
 
 # ============================================================
-# HELPER FUNCTIONS
-# ============================================================
-
-def analyze_python_source(source: str) -> dict:
-    """Validate Python syntax and collect source statistics."""
-
-    result = {
-        "valid": False,
-        "error": None,
-        "line_count": len(source.splitlines()),
-        "character_count": len(source),
-        "node_count": 0,
-        "node_types": {},
-        "ast": None,
-    }
-
-    try:
-        parsed_ast = ast.parse(source)
-
-        result["valid"] = True
-        result["node_count"] = sum(
-            1 for _ in ast.walk(parsed_ast)
-        )
-
-        for node in ast.walk(parsed_ast):
-            node_type = type(node).__name__
-
-            result["node_types"][node_type] = (
-                result["node_types"].get(node_type, 0) + 1
-            )
-
-        result["ast"] = parsed_ast
-
-    except SyntaxError as error:
-        result["error"] = (
-            f"{error.msg} at line {error.lineno}, "
-            f"column {error.offset}"
-        )
-
-    return result
-
-
-def generate_cpu123_ast(source: str):
-    """Use the project's frontend AST generator if available."""
-
-    try:
-        from frontend.parser import Parser
-        from frontend.ast_generator import ASTGenerator
-
-        parser = Parser(source, filename="<streamlit-input>")
-        python_ast = parser.parse()
-
-        generator = ASTGenerator(python_ast)
-        normalized_ast = generator.generate()
-
-        return normalized_ast, None
-
-    except ImportError as error:
-        return None, (
-            "Frontend modules could not be imported: " + str(error)
-        )
-
-    except Exception as error:
-        return None, str(error)
-
-
-# ============================================================
-# PAGE 1: COMPILER DASHBOARD
+# COMPILER DASHBOARD
 # ============================================================
 
 if page == "Compiler Dashboard":
@@ -217,172 +339,419 @@ if page == "Compiler Dashboard":
     st.subheader("🖥️ Compiler Dashboard")
 
     st.write(
-        "Write Python source code and inspect its syntax, "
-        "AST structure, and source statistics."
+        "Write your Python program, compile it for CPU123, "
+        "and execute it using the CPU123 virtual machine."
     )
-
-    default_code = """# CPU123 Python Compiler
-# Example Python program
-
-a = 10
-b = 20
-
-c = a + b
-
-print(c)
-"""
-
-    if "cpu123_source" not in st.session_state:
-        st.session_state.cpu123_source = default_code
 
     left, right = st.columns([1.6, 1])
 
     with left:
+
         st.markdown("### 📝 Python Source Editor")
 
-        source_code = st.text_area(
+        source = st.text_area(
             "Python Source Code",
-            value=st.session_state.cpu123_source,
-            height=400,
-            key="source_editor",
+            key="cpu123_source",
+            height=390,
             label_visibility="collapsed",
         )
 
-        st.session_state.cpu123_source = source_code
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            analyze_button = st.button(
-                "🔍 Analyze Source",
-                use_container_width=True,
-            )
-
-        with col2:
-            clear_button = st.button(
-                "🗑️ Clear Editor",
-                use_container_width=True,
-            )
-
-        if clear_button:
-            st.session_state.cpu123_source = ""
-            st.rerun()
+        st.caption(
+            "Write Python source code in the editor."
+        )
 
     with right:
+
         st.markdown("### 📊 Source Information")
 
-        if analyze_button:
-            result = analyze_python_source(source_code)
-            st.session_state.analysis_result = result
+        line_count = len(source.splitlines())
+        character_count = len(source)
 
-            if result["valid"]:
-                st.success("Python syntax is valid.")
-            else:
-                st.error(result["error"])
+        st.metric("Lines of Code", line_count)
+        st.metric("Characters", character_count)
 
-        result = st.session_state.get("analysis_result")
+        try:
+            parsed = ast.parse(source)
+            node_count = sum(1 for _ in ast.walk(parsed))
+            st.metric("Python AST Nodes", node_count)
+            st.success("Python syntax is valid.")
 
-        if result:
-            st.metric("Lines of Code", result["line_count"])
-            st.metric("Characters", result["character_count"])
-            st.metric("AST Nodes", result["node_count"])
-
-            if result["valid"]:
-                st.success("Syntax Validation: Passed")
-            else:
-                st.error("Syntax Validation: Failed")
-
-        else:
-            st.info("Click Analyze Source to inspect your code.")
+        except SyntaxError as exc:
+            st.metric("Python AST Nodes", 0)
+            st.warning(
+                f"Python syntax issue: {exc.msg}, "
+                f"line {exc.lineno}"
+            )
 
     st.divider()
 
-    st.markdown("### 🔬 Compiler Analysis")
+    # --------------------------------------------------------
+    # COMPILER ACTION BUTTONS
+    # --------------------------------------------------------
 
-    result = st.session_state.get("analysis_result")
+    st.markdown("### ⚡ Compiler Controls")
 
-    if result and result["valid"]:
+    col1, col2, col3, col4 = st.columns(4)
 
-        tab1, tab2, tab3 = st.tabs(
-            [
-                "AST Structure",
-                "Node Statistics",
-                "CPU123 Frontend",
-            ]
+    with col1:
+        compile_clicked = st.button(
+            "🔧 Compile CPU123",
+            use_container_width=True,
         )
 
-        with tab1:
-            st.markdown("#### Python Abstract Syntax Tree")
+    with col2:
+        run_clicked = st.button(
+            "▶ Run Program",
+            use_container_width=True,
+        )
 
-            try:
-                parsed = ast.parse(source_code)
-                ast_text = ast.dump(
-                    parsed,
-                    indent=4,
+    with col3:
+        java_clicked = st.button(
+            "☕ Generate Java",
+            use_container_width=True,
+        )
+
+    with col4:
+        clear_clicked = st.button(
+            "🗑️ Clear",
+            use_container_width=True,
+        )
+
+    # --------------------------------------------------------
+    # CLEAR EDITOR
+    # --------------------------------------------------------
+
+    if clear_clicked:
+
+        st.session_state.cpu123_source = ""
+        st.session_state.cpu123_ir = None
+        st.session_state.cpu123_ir_text = ""
+        st.session_state.cpu123_build = None
+        st.session_state.cpu123_execution = None
+        st.session_state.cpu123_java = ""
+        st.session_state.cpu123_error = ""
+        st.session_state.cpu123_action = ""
+        st.session_state.cpu123_status = "Ready"
+
+        st.rerun()
+
+    # --------------------------------------------------------
+    # COMPILE
+    # --------------------------------------------------------
+
+    if compile_clicked:
+
+        try:
+
+            with st.spinner("Compiling CPU123 program..."):
+
+                pipeline = compile_cpu123(source)
+
+                st.session_state.cpu123_ir = pipeline["ir"]
+                st.session_state.cpu123_ir_text = pipeline["ir_text"]
+                st.session_state.cpu123_build = pipeline["build"]
+
+                st.session_state.cpu123_execution = None
+                st.session_state.cpu123_error = ""
+                st.session_state.cpu123_action = "compile"
+                st.session_state.cpu123_status = "Compilation successful"
+
+            st.success(
+                "CPU123 compilation completed successfully."
+            )
+
+        except Exception as exc:
+
+            st.session_state.cpu123_error = (
+                f"{type(exc).__name__}: {exc}\n\n"
+                f"{traceback.format_exc()}"
+            )
+
+            st.session_state.cpu123_action = "error"
+            st.session_state.cpu123_status = "Compilation failed"
+
+            st.error(f"Compilation failed: {exc}")
+
+    # --------------------------------------------------------
+    # RUN
+    # --------------------------------------------------------
+
+    elif run_clicked:
+
+        try:
+
+            with st.spinner(
+                "Compiling and executing on CPU123 VM..."
+            ):
+
+                pipeline = compile_cpu123(source)
+
+                st.session_state.cpu123_ir = pipeline["ir"]
+                st.session_state.cpu123_ir_text = pipeline["ir_text"]
+                st.session_state.cpu123_build = pipeline["build"]
+
+                execution = execute_cpu123(
+                    pipeline["build"]
                 )
 
-                st.code(ast_text, language="python")
+                st.session_state.cpu123_execution = execution
+                st.session_state.cpu123_error = ""
+                st.session_state.cpu123_action = "run"
+                st.session_state.cpu123_status = "Execution successful"
+
+            st.success(
+                "CPU123 program executed successfully."
+            )
+
+        except Exception as exc:
+
+            st.session_state.cpu123_error = (
+                f"{type(exc).__name__}: {exc}\n\n"
+                f"{traceback.format_exc()}"
+            )
+
+            st.session_state.cpu123_action = "error"
+            st.session_state.cpu123_status = "Execution failed"
+
+            st.error(f"Execution failed: {exc}")
+
+    # --------------------------------------------------------
+    # JAVA GENERATION
+    # --------------------------------------------------------
+
+    elif java_clicked:
+
+        try:
+
+            with st.spinner("Generating Java source..."):
+
+                ir_program = build_ir(source)
+                java_source = generate_java_source(ir_program)
+
+                st.session_state.cpu123_ir = ir_program
+                st.session_state.cpu123_ir_text = format_ir(ir_program)
+                st.session_state.cpu123_java = java_source
+
+                st.session_state.cpu123_error = ""
+                st.session_state.cpu123_action = "java"
+                st.session_state.cpu123_status = "Java generation successful"
+
+            st.success("Java source generated successfully.")
+
+        except Exception as exc:
+
+            st.session_state.cpu123_error = (
+                f"{type(exc).__name__}: {exc}\n\n"
+                f"{traceback.format_exc()}"
+            )
+
+            st.session_state.cpu123_action = "error"
+            st.session_state.cpu123_status = "Java generation failed"
+
+            st.error(f"Java generation failed: {exc}")
+
+    # --------------------------------------------------------
+    # COMPILER OUTPUT TABS
+    # --------------------------------------------------------
+
+    st.divider()
+
+    st.subheader("🔬 Compiler Output")
+
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+        [
+            "Execution Console",
+            "Intermediate Code",
+            "CPU123 Assembly",
+            "Machine Code",
+            "Java Backend",
+        ]
+    )
+
+    with tab1:
+
+        st.markdown("#### Program Execution Output")
+
+        execution = st.session_state.cpu123_execution
+
+        if execution is not None:
+
+            st.success("Execution completed.")
+
+            output_text = get_execution_output(execution)
+
+            st.code(output_text, language="text")
+
+            st.download_button(
+                "Download Execution Output",
+                data=output_text,
+                file_name="cpu123_execution_output.txt",
+                mime="text/plain",
+            )
+
+        elif st.session_state.cpu123_error:
+
+            st.error("Compiler or execution error.")
+
+            with st.expander("View detailed error"):
+                st.code(
+                    st.session_state.cpu123_error,
+                    language="text",
+                )
+
+        else:
+
+            st.info(
+                "Click Compile CPU123 or Run Program "
+                "to see the results here."
+            )
+
+    with tab2:
+
+        st.markdown("#### Intermediate Representation")
+
+        ir_text = st.session_state.cpu123_ir_text
+
+        if ir_text:
+
+            st.code(ir_text, language="text")
+
+            st.download_button(
+                "Download IR",
+                data=ir_text,
+                file_name="cpu123_ir.txt",
+                mime="text/plain",
+            )
+
+        else:
+
+            st.info("No intermediate representation generated yet.")
+
+    with tab3:
+
+        st.markdown("#### CPU123 Assembly")
+
+        build = st.session_state.cpu123_build
+
+        if build is not None:
+
+            assembly = getattr(build, "assembly", "")
+
+            if assembly:
+
+                st.code(str(assembly), language="asm")
 
                 st.download_button(
-                    "Download Python AST",
-                    data=ast_text,
-                    file_name="cpu123_python_ast.txt",
+                    "Download Assembly",
+                    data=str(assembly),
+                    file_name="cpu123_program.asm",
                     mime="text/plain",
                 )
 
-            except Exception as error:
-                st.error(str(error))
+            else:
 
-        with tab2:
-            st.markdown("#### AST Node Distribution")
+                st.warning(
+                    "The backend result does not expose "
+                    "an assembly attribute."
+                )
 
-            node_types = result["node_types"]
+        else:
 
-            if node_types:
-                st.bar_chart(node_types)
+            st.info("Compile your program to generate assembly.")
 
-                st.json(node_types)
+    with tab4:
 
-        with tab3:
-            st.markdown("#### CPU123 Frontend AST")
+        st.markdown("#### CPU123 Machine Code")
 
-            if st.button("Generate Frontend AST"):
+        build = st.session_state.cpu123_build
 
-                with st.spinner("Generating AST..."):
-                    normalized_ast, error = (
-                        generate_cpu123_ast(source_code)
-                    )
+        if build is not None:
 
-                if error:
-                    st.error(error)
+            hex_dump = getattr(build, "hex_dump", "")
 
-                else:
-                    st.success("Frontend AST generated.")
+            binary = getattr(build, "binary", None)
 
-                    st.json(normalized_ast)
+            if hex_dump:
 
-                    ast_json = json.dumps(
-                        normalized_ast,
-                        indent=4,
-                        default=str,
-                    )
+                st.code(str(hex_dump), language="text")
 
-                    st.download_button(
-                        "Download Frontend AST",
-                        data=ast_json,
-                        file_name="cpu123_frontend_ast.json",
-                        mime="application/json",
-                    )
+                st.download_button(
+                    "Download Hex Dump",
+                    data=str(hex_dump),
+                    file_name="cpu123_program.hex",
+                    mime="text/plain",
+                )
 
-    elif result and not result["valid"]:
-        st.warning("Fix the syntax errors before generating an AST.")
+            else:
 
-    else:
-        st.info("Source analysis results will appear here.")
+                st.info(
+                    "The backend did not expose a hex_dump attribute."
+                )
+
+            if isinstance(binary, (bytes, bytearray)):
+
+                st.download_button(
+                    "Download CPU123 Binary",
+                    data=bytes(binary),
+                    file_name="cpu123_program.cpu123",
+                    mime="application/octet-stream",
+                )
+
+            elif isinstance(binary, str):
+
+                st.download_button(
+                    "Download CPU123 Binary",
+                    data=binary.encode("utf-8"),
+                    file_name="cpu123_program.cpu123",
+                    mime="application/octet-stream",
+                )
+
+            else:
+
+                st.warning(
+                    "The binary output is not available as "
+                    "bytes or text for download."
+                )
+
+            statistics = getattr(build, "stats", {})
+
+            st.markdown("#### Compilation Statistics")
+
+            if statistics:
+                st.json(statistics)
+            else:
+                st.info("No compilation statistics supplied.")
+
+        else:
+
+            st.info("Compile your program to generate machine code.")
+
+    with tab5:
+
+        st.markdown("#### Java Source Code")
+
+        java_source = st.session_state.cpu123_java
+
+        if java_source:
+
+            st.code(java_source, language="java")
+
+            st.download_button(
+                "Download Java Source",
+                data=java_source,
+                file_name="CPU123Program.java",
+                mime="text/x-java-source",
+            )
+
+        else:
+
+            st.info(
+                "Click Generate Java to create Java source code."
+            )
 
 
 # ============================================================
-# PAGE 2: ARCHITECTURE
+# ARCHITECTURE PAGE
 # ============================================================
 
 elif page == "Architecture":
@@ -390,12 +759,10 @@ elif page == "Architecture":
     st.subheader("🏗️ CPU123 Processor Architecture")
 
     st.write(
-        "Overview of the custom CPU123 processor design."
+        "Explore the CPU123 processor architecture and its components."
     )
 
-    architecture_image = (
-        ASSETS_DIR / "cpu123_architecture.png"
-    )
+    architecture_image = ASSETS_DIR / "cpu123_architecture.png"
 
     if architecture_image.exists():
 
@@ -409,18 +776,16 @@ elif page == "Architecture":
 
         st.warning(
             "Architecture image not found. "
-            "Place cpu123_architecture.png inside the assets folder."
+            "Place cpu123_architecture.png inside assets/."
         )
 
     st.divider()
 
-    st.markdown("### Processor Components")
-
     components = {
-        "Program Counter": "Tracks the current instruction address.",
+        "Program Counter": "Tracks instruction addresses.",
         "Instruction Memory": "Stores processor instructions.",
         "Control Unit": "Coordinates instruction decoding and execution.",
-        "Register File": "Contains 16 general-purpose registers.",
+        "Register File": "Contains general-purpose registers.",
         "ALU": "Performs arithmetic and logical operations.",
         "Data Memory": "Stores program data.",
         "DSP Unit": "Supports digital signal processing operations.",
@@ -433,7 +798,7 @@ elif page == "Architecture":
 
 
 # ============================================================
-# PAGE 3: PROJECT INFORMATION
+# PROJECT INFORMATION PAGE
 # ============================================================
 
 elif page == "Project Information":
@@ -442,13 +807,12 @@ elif page == "Project Information":
 
     st.write(
         """
-        CPU123 Python Compiler is a custom processor and compiler
+        CPU123 Python Compiler is a custom compiler and processor
         development project.
 
-        The project aims to provide a software toolchain for
-        Python source analysis, intermediate representations,
-        processor-specific code generation, and virtual-machine
-        execution.
+        Its software toolchain includes Python source processing,
+        intermediate representation, CPU123-specific code generation,
+        virtual-machine execution and Java source generation.
         """
     )
 
@@ -457,10 +821,12 @@ elif page == "Project Information":
     technologies = [
         "Python",
         "Streamlit",
-        "Abstract Syntax Tree (AST)",
+        "Abstract Syntax Tree",
+        "Intermediate Representation",
         "Custom CPU123 Instruction Set",
-        "Digital Signal Processing",
+        "Virtual Machine",
         "Verilog HDL",
+        "Digital Signal Processing",
         "Java Backend",
     ]
 
@@ -473,6 +839,7 @@ elif page == "Project Information":
 
     modules = [
         "frontend",
+        "intermediate",
         "backend",
         "cpu123",
         "dsp",
@@ -484,19 +851,15 @@ elif page == "Project Information":
 
     for module in modules:
 
-        module_path = BASE_DIR / module
-
-        if module_path.exists():
+        if (BASE_DIR / module).exists():
             st.write(f"✅ {module}")
         else:
             st.write(f"⚪ {module} (not found)")
 
     st.divider()
 
-    st.markdown("### GitHub Repository")
-
     st.link_button(
-        "View CPU123 on GitHub",
+        "View GitHub Repository",
         "https://github.com/SautX/CPU123-Python-Compiler",
     )
 
@@ -510,9 +873,9 @@ st.divider()
 st.markdown(
     """
     <div style="text-align:center;color:#64748b;padding:15px;">
-        CPU123 Python Compiler | Streamlit Web Interface
+        CPU123 Python Compiler
         <br>
-        Custom Processor Architecture Development
+        Custom Processor and Compiler Development
     </div>
     """,
     unsafe_allow_html=True,
