@@ -68,7 +68,7 @@ from typing import Dict, Optional, List, Tuple, Any
 
 from .ir import IRProgram
 
-from .ir_instructions import (
+from .ir_instruction import (
     Operand,
     OperandKind,
     IROpcode,
@@ -2537,3 +2537,5 @@ print(answer)
         print("\n[IR GENERATION ERROR]")
 
         print(error)
+
+

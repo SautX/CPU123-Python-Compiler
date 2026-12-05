@@ -8,7 +8,7 @@ from collections import deque
 
 from .basic_blocks import BasicBlockBuilder
 
-from .ir_instructions import IROpcode
+from .ir_instruction import IROpcode
 
 
 class ControlFlowGraph:
@@ -358,3 +358,4 @@ class ControlFlowGraph:
         ) as file:
 
             file.write(self.to_dot())
+

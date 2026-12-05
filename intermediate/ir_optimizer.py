@@ -10,7 +10,7 @@ Optimization passes:
     Dead Code Elimination
 """
 
-from .ir_instructions import (
+from .ir_instruction import (
     Operand,
     OperandKind,
     IRInstruction,
@@ -438,3 +438,4 @@ class IROptimizer:
         )
 
         print("============================================")
+

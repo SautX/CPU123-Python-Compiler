@@ -4,7 +4,7 @@ CPU123 Compiler
 Intermediate Representation Package
 """
 
-from .ir_instructions import (
+from .ir_instruction import (
     IRType,
     OperandKind,
     Operand,

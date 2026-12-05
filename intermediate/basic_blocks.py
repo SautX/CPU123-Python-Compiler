@@ -6,7 +6,7 @@ Basic Block Construction
 
 from dataclasses import dataclass, field
 
-from .ir_instructions import (
+from .ir_instruction import (
     IROpcode,
     IRInstruction
 )
@@ -210,3 +210,4 @@ class BasicBlockBuilder:
         print("\nTotal basic blocks:", len(self.blocks))
 
         print("==================================")
+

@@ -7,7 +7,7 @@ Intermediate Representation - IR Program Manager
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from .ir_instructions import (
+from .ir_instruction import (
     Operand,
     IRInstruction,
     IROpcode,
