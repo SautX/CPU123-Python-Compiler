@@ -123,9 +123,7 @@ JAVA_RUNTIME_HELPERS = r'''
         return result;
     }
 
-    private static Object power(Object a, Object b) {
-        return Math.pow(number(a), number(b));
-    }
+    private static Object power(Object a, Object b) { return Math.pow(number(a), number(b)); }
 
     private static Object negate(Object value) {
         if (value instanceof Float || value instanceof Double) return -number(value);
@@ -145,105 +143,53 @@ JAVA_RUNTIME_HELPERS = r'''
         return true;
     }
 
-    private static Object logicalAnd(Object a, Object b) {
-        return truth(a) && truth(b);
-    }
-
-    private static Object logicalOr(Object a, Object b) {
-        return truth(a) || truth(b);
-    }
-
-    private static Object logicalNot(Object value) {
-        return !truth(value);
-    }
+    private static Object logicalAnd(Object a, Object b) { return truth(a) && truth(b); }
+    private static Object logicalOr(Object a, Object b) { return truth(a) || truth(b); }
+    private static Object logicalNot(Object value) { return !truth(value); }
 
     private static boolean equal(Object a, Object b) {
-        if (a instanceof Number && b instanceof Number) {
-            return Double.compare(number(a), number(b)) == 0;
-        }
+        if (a instanceof Number && b instanceof Number) return Double.compare(number(a), number(b)) == 0;
         return java.util.Objects.equals(a, b);
     }
 
-    private static Object cmpEq(Object a, Object b) {
-        return equal(a, b);
-    }
-
-    private static Object cmpNe(Object a, Object b) {
-        return !equal(a, b);
-    }
-
+    private static Object cmpEq(Object a, Object b) { return equal(a, b); }
+    private static Object cmpNe(Object a, Object b) { return !equal(a, b); }
     private static Object cmpLt(Object a, Object b) {
-        if (a instanceof String && b instanceof String) {
-            return ((String) a).compareTo((String) b) < 0;
-        }
+        if (a instanceof String && b instanceof String) return ((String) a).compareTo((String) b) < 0;
         return number(a) < number(b);
     }
-
     private static Object cmpLe(Object a, Object b) {
-        if (a instanceof String && b instanceof String) {
-            return ((String) a).compareTo((String) b) <= 0;
-        }
+        if (a instanceof String && b instanceof String) return ((String) a).compareTo((String) b) <= 0;
         return number(a) <= number(b);
     }
-
     private static Object cmpGt(Object a, Object b) {
-        if (a instanceof String && b instanceof String) {
-            return ((String) a).compareTo((String) b) > 0;
-        }
+        if (a instanceof String && b instanceof String) return ((String) a).compareTo((String) b) > 0;
         return number(a) > number(b);
     }
-
     private static Object cmpGe(Object a, Object b) {
-        if (a instanceof String && b instanceof String) {
-            return ((String) a).compareTo((String) b) >= 0;
-        }
+        if (a instanceof String && b instanceof String) return ((String) a).compareTo((String) b) >= 0;
         return number(a) >= number(b);
     }
 
-    private static Object bitAnd(Object a, Object b) {
-        return integer(a) & integer(b);
-    }
-
-    private static Object bitOr(Object a, Object b) {
-        return integer(a) | integer(b);
-    }
-
-    private static Object bitXor(Object a, Object b) {
-        return integer(a) ^ integer(b);
-    }
-
-    private static Object bitNot(Object value) {
-        return ~integer(value);
-    }
+    private static Object bitAnd(Object a, Object b) { return integer(a) & integer(b); }
+    private static Object bitOr(Object a, Object b) { return integer(a) | integer(b); }
+    private static Object bitXor(Object a, Object b) { return integer(a) ^ integer(b); }
+    private static Object bitNot(Object value) { return ~integer(value); }
 
     private static Object shiftLeft(Object a, Object b) {
         long shift = integer(b);
-        if (shift < 0 || shift > 63) {
-            throw new IllegalArgumentException("Invalid shift amount");
-        }
+        if (shift < 0 || shift > 63) throw new IllegalArgumentException("Invalid shift amount");
         return integer(a) << (int) shift;
     }
-
     private static Object shiftRight(Object a, Object b) {
         long shift = integer(b);
-        if (shift < 0 || shift > 63) {
-            throw new IllegalArgumentException("Invalid shift amount");
-        }
+        if (shift < 0 || shift > 63) throw new IllegalArgumentException("Invalid shift amount");
         return integer(a) >> (int) shift;
     }
 
-    private static Object intToFloat(Object value) {
-        return (double) integer(value);
-    }
-
-    private static Object floatToInt(Object value) {
-        return (long) number(value);
-    }
-
-    private static Object printValue(Object value) {
-        System.out.println(value);
-        return value;
-    }
+    private static Object intToFloat(Object value) { return (double) integer(value); }
+    private static Object floatToInt(Object value) { return (long) number(value); }
+    private static Object printValue(Object value) { System.out.println(value); return value; }
 '''
 
 
@@ -256,28 +202,15 @@ class JavaTemplates:
         instruction_count: int,
         config: JavaTemplateConfig | None = None,
     ) -> str:
-
         config = config or JavaTemplateConfig()
-
         class_name = sanitize_java_identifier(config.class_name)
-
         lines: list[str] = []
 
         if config.package_name:
             parts = config.package_name.split(".")
-
-            if not all(
-                sanitize_java_identifier(part) == part
-                for part in parts
-            ):
-                raise JavaTemplateError(
-                    "Package name contains an invalid Java identifier"
-                )
-
-            lines.extend([
-                f"package {config.package_name};",
-                "",
-            ])
+            if not all(sanitize_java_identifier(part) == part for part in parts):
+                raise JavaTemplateError("Package name contains an invalid Java identifier")
+            lines.extend([f"package {config.package_name};", ""])
 
         lines.extend([
             "import java.util.HashMap;",
@@ -320,25 +253,16 @@ class JavaTemplates:
                 "    }",
             ])
 
-        lines.extend([
-            "",
-            "}",
-            "",
-        ])
-
+        lines.extend(["", "}", ""])
         return "\n".join(lines)
 
     @staticmethod
     def render_case(index: int, body: str) -> str:
-
         indented_body = "\n".join(
-            "                    " + line
-            for line in body.splitlines()
+            "                    " + line for line in body.splitlines()
         )
-
         if not indented_body.strip():
             indented_body = "                    // No operation"
-
         return (
             f"                case {index}: {{\n"
             f"{indented_body}\n"
