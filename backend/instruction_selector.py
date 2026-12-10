@@ -436,6 +436,36 @@ class InstructionSelector:
         args = _instruction_args(instruction)
         dtype = _instruction_type(instruction, args)
         dest_raw = self._destination(instruction, op)
+        if op == "CALL":
+            metadata = _get_attr(
+                instruction,
+                ("metadata", "attrs"),
+                {}
+            )
+
+            helper = (
+                _constant_value(args[0])
+                if args
+                else None
+            )
+
+            if (
+                isinstance(metadata, dict)
+                and metadata.get("runtime_helper") is True
+                and helper == "__cpu123_raise_range_step_zero__"
+            ):
+                return [
+                    self._make(
+                        "RAISE_RANGE_STEP_ZERO",
+                        (),
+                        "VOID",
+                        instruction
+                    )
+                ]
+
+            raise InstructionSelectionError(
+                f"Unsupported CALL instruction: {helper!r}"
+            )
 
         if op == "NOP":
             return [self._make("NOP", (), dtype, instruction)]
@@ -960,7 +990,8 @@ def instruction_defs_uses(
     no_def = {
         "NOP", "HALT", "JUMP", "JUMP_IF_FALSE",
         "JUMP_IF_TRUE", "LABEL", "PRINT", "RETURN",
-        "STORE_VAR", "STORE_SPILL"
+        "STORE_VAR", "STORE_SPILL",
+        "RAISE_RANGE_STEP_ZERO"
     }
 
     defs: set[str] = set()
@@ -1007,4 +1038,5 @@ def is_side_effecting(
         "JUMP_IF_FALSE",
         "JUMP_IF_TRUE",
         "LABEL",
+        "RAISE_RANGE_STEP_ZERO",
     }

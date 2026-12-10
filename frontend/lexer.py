@@ -85,8 +85,14 @@ class Lexer:
                     token_type = "STRING"
 
                 elif item.type == tokenize.OP:
-                    token_type = "OPERATOR"
+                    if value in {"@", "@=", "..."}:
+                        raise LexerError(
+                            f"Unsupported operator {value!r} "
+                            f"at line {item.start[0]}, "
+                            f"column {item.start[1]}"
+                        )
 
+                    token_type = "OPERATOR"
                 elif item.type == tokenize.NEWLINE:
                     token_type = "NEWLINE"
 

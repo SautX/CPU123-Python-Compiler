@@ -24,7 +24,7 @@ Safety:
 ===============================================================
 """
 
-from intermediate.ir_instructions import (
+from intermediate.ir_instruction import (
     OperandKind,
     IROpcode
 )

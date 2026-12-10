@@ -41,12 +41,65 @@ class Parser:
         self.filename = filename
         self.ast_tree = None
 
+    def _tokens_to_source(self, tokens) -> str:
+        """Reconstruct source code from lexer tokens using their positions."""
+
+        lines = [[]]
+
+        for token in tokens:
+            token_type = getattr(token, "type", "")
+            value = getattr(token, "value", "")
+            line_no = max(1, getattr(token, "line", 1))
+            column = max(0, getattr(token, "column", 0))
+
+            if token_type == "DEDENT":
+                continue
+
+            while len(lines) < line_no:
+                lines.append([])
+
+            line_index = line_no - 1
+            column_index = column
+
+            for char in str(value):
+                if char == "\n":
+                    line_index += 1
+                    column_index = 0
+
+                    while len(lines) <= line_index:
+                        lines.append([])
+
+                    continue
+
+                while len(lines[line_index]) < column_index:
+                    lines[line_index].append(" ")
+
+                if len(lines[line_index]) == column_index:
+                    lines[line_index].append(char)
+                else:
+                    lines[line_index][column_index] = char
+
+                column_index += 1
+
+        return "\n".join("".join(line) for line in lines)
+
     def parse(self) -> ast.Module:
-        """Parse source code into an AST."""
+        """Parse source code or lexer tokens into an AST."""
 
         try:
+            if isinstance(self.source_code, str):
+                source = self.source_code
+
+            elif isinstance(self.source_code, list):
+                source = self._tokens_to_source(self.source_code)
+
+            else:
+                raise ParserError(
+                    "Parser input must be source code text or a token list."
+                )
+
             self.ast_tree = ast.parse(
-                self.source_code,
+                source,
                 filename=self.filename,
                 mode="exec"
             )

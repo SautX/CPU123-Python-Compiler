@@ -31,7 +31,7 @@ Important:
 ===============================================================
 """
 
-from intermediate.ir_instructions import (
+from intermediate.ir_instruction import (
     Operand,
     OperandKind,
     IRInstruction,

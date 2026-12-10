@@ -270,6 +270,12 @@ _add(
     "Return a register value",
     side_effect=True,
 )
+_add(
+    Opcode.RAISE_RANGE_STEP_ZERO,
+    InstructionFormat.NONE,
+    "Raise ValueError when range() step is zero",
+    side_effect=True,
+)
 
 
 def get_opcode_spec(

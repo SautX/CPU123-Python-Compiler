@@ -631,15 +631,14 @@ class AnalogControl:
         self,
         channel_id: int,
         voltage: float
-    ) -> float:
+    ) -> int:
+        """Write voltage and return the DAC digital code."""
 
-        self.write_dac(
+        return self.write_dac(
             channel_id,
             voltage,
             as_voltage=True
         )
-
-        return self.read_dac_voltage(channel_id)
 
     def read_dac(
         self,

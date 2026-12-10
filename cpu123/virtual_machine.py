@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import opcode
 from typing import Any, Callable
 
 from .instruction_set import Opcode
@@ -340,6 +341,10 @@ class CPU123VirtualMachine:
         if opcode == Opcode.HALT:
             self.control.halt()
             return
+        if opcode == Opcode.RAISE_RANGE_STEP_ZERO:
+            raise ValueError(
+                "range() arg 3 must not be zero"
+            )
 
         # Constants and variables
         if opcode == Opcode.LOAD_CONST:

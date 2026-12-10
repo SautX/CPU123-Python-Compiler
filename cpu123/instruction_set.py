@@ -92,6 +92,7 @@ class Opcode(IntEnum):
     PRINT_BOOL = 0x52
     PRINT_ANY = 0x53
     RETURN = 0x54
+    RAISE_RANGE_STEP_ZERO = 0x55
 
 
 class InstructionFormat(Enum):

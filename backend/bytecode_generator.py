@@ -422,7 +422,11 @@ class BytecodeGenerator:
 
         operand = 0
 
-        if op in {"NOP", "HALT"}:
+        if op in {
+          "NOP",
+          "HALT",
+         "RAISE_RANGE_STEP_ZERO"
+         }:
             pass
 
         elif op == "LOAD_CONST":

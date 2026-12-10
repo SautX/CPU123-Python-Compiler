@@ -12,6 +12,7 @@ Performs:
 
 import ast
 
+from platform import node
 from typing import Dict, Optional
 
 
@@ -159,7 +160,7 @@ class TypeChecker(ast.NodeVisitor):
             return self.symbol_types.get(
                 node.id,
                 "unknown"
-            )
+            )    
 
         if isinstance(node, ast.BinOp):
 
@@ -167,6 +168,11 @@ class TypeChecker(ast.NodeVisitor):
             right = self.infer_type(node.right)
 
             numeric = {"int", "float"}
+
+            # Unknown types are allowed for unannotated
+            # function parameters.
+            if "unknown" in (left, right):
+                return "unknown"
 
             if left not in numeric or right not in numeric:
                 self.error(

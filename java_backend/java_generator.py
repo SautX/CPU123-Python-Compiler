@@ -158,7 +158,7 @@ class JavaCodeGenerator:
 
     def __init__(
         self,
-        class_name: str = "Program",
+        class_name: str = "CPU123Program",
         package_name: str | None = None,
         strict: bool = True,
         include_main: bool = True,

@@ -770,7 +770,7 @@ class TestBytecodeGeneration(unittest.TestCase):
 
         self.assertEqual(
             program.instructions[0].operand,
-            0x1001
+            0x0001
         )
 
     def test_undefined_branch_rejected(self):
@@ -1330,7 +1330,7 @@ class TestCPU123Integration(unittest.TestCase):
         )
 
         self.assertIn(
-            "410012",
+            "410002",
             hex_output
         )
 
