@@ -327,68 +327,180 @@ def action(name: str):
         st.session_state.cpu123_status = "Error"
 
 def architecture():
-    st.title("🧠 CPU123 Processor Architecture")
-    st.write("Explore the source-to-execution pipeline and each processor component.")
-    img = ROOT / "assets" / "cpu123_architecture.png"
-    if img.exists(): st.image(str(img), use_container_width=True)
-    else: st.info("Optional diagram: place cpu123_architecture.png in assets/.")
-    st.subheader("1. Compiler and processor data flow")
-    stages = [
-        ("01","Python source","Programmer writes variables, expressions and print statements."),
-        ("02","IR generation","Source is parsed into intermediate instructions."),
-        ("03","Instruction selection","IR operations are mapped to CPU123 instructions."),
-        ("04","Optimization & allocation","Instructions are optimized and assigned registers."),
-        ("05","Encoding","Instructions become machine words and a binary image."),
-        ("06","VM execution","The CPU123 VM fetches, decodes and executes the program."),
-    ]
-    for i in (0,3):
-        cols = st.columns(3)
-        for col,(n,title,desc) in zip(cols,stages[i:i+3]):
-            with col:
-                st.markdown(f'<div class="step"><b>STAGE {n}</b><h4>{title}</h4><p>{desc}</p></div>',unsafe_allow_html=True)
-        if i == 0: st.markdown("<p style='text-align:center;color:#38bdf8'>↓　 ↓　 ↓</p>",unsafe_allow_html=True)
-    st.subheader("2. Processor components — select a block")
+    """Interactive Streamlit walkthrough of the user's supplied CPU123 architecture."""
+    import streamlit as st
+
+    st.markdown("""
+    <div class="hero">
+      <h1>🧠 CPU123 Processor Architecture</h1>
+      <p>Explore the original processor diagram, tap each block, and follow the instruction cycle step by step.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # This is the exact architecture image supplied by the user.
+    img = ROOT / "assets" / "cpu123_architecture.jpg"
+    if img.exists():
+        st.image(str(img), caption="CPU123 Processor Architecture — original supplied diagram",
+                 use_container_width=True)
+    else:
+        st.error("Architecture image not found. Place cpu123_architecture.jpg inside the assets folder.")
+
+    st.markdown("### 1. Tap a block in the processor")
     components = {
-      "Program Counter (PC)":("Holds the address of the next instruction.","PC_next = PC + instruction_size"),
-      "Instruction Memory":("Stores encoded instructions selected by the PC.","IR ← InstructionMemory[PC]"),
-      "Control Unit":("Decodes the opcode and issues control signals to datapath units.","ControlSignals = Decode(IR.opcode)"),
-      "Register File":("Stores operands and intermediate values for fast access.","R[rd] ← result"),
-      "ALU":("Performs arithmetic, comparison, logical and bitwise operations.","ADD: Y = A + B　|　SUB: Y = A − B"),
-      "Data Memory":("Stores values used by load and store operations.","LOAD: R[rd] ← M[address]"),
-      "DSP Accumulator":("A wide accumulator can retain intermediate signal-processing results.","MAC: ACC ← ACC + (A × B)"),
-      "I/O Interface":("Connects processor datapath to external input and output devices.","Input → CPU datapath → Output"),
+        "Program Memory": (
+            "Stores the program instructions. The Program Counter supplies the instruction address. "
+            "The memory read control (RD) selects the instruction for transfer toward the Instruction Register.",
+            "PC → Program Memory → Instruction Register",
+            "RD = read instruction; WR = write instruction memory (when supported by the design)."
+        ),
+        "Digital Data Memory": (
+            "Stores program data and intermediate values. The address path selects a location; read and write "
+            "controls determine whether data is loaded from memory or stored into memory.",
+            "DMAR / address bus → Data Memory ↔ data bus",
+            "The diagram labels 24-bit address and 32-bit data paths."
+        ),
+        "Program Counter (PC)": (
+            "Holds the address of the next instruction. During normal sequential execution it advances; "
+            "a branch, jump, call or return can replace it with a target address.",
+            "PC → program address path → Program Memory",
+            "The PC controls instruction sequencing."
+        ),
+        "Stack Pointer (STAC Pointer)": (
+            "Tracks the stack location used for temporary storage, subroutine calls and returns. "
+            "Stack operations update the pointer as values are pushed or popped.",
+            "Stack Pointer ↔ stack memory",
+            "The diagram shows a 24-bit stack pointer."
+        ),
+        "PMAR and DMAR": (
+            "PMAR is the Program Memory Address Register. DMAR is the Digital Memory Address Register. "
+            "They hold the address for the relevant memory access.",
+            "PC → PMAR → Program Memory; data address → DMAR → Data Memory",
+            "Address registers carry locations; data buses carry values."
+        ),
+        "Instruction Register and Decoder": (
+            "The Instruction Register holds the fetched instruction. The decoder interprets the instruction "
+            "fields and identifies the operation so the Control Unit can issue the required signals.",
+            "Program Memory → IR → Decoder → Control Unit",
+            "This is the transition from instruction fetch to instruction decode."
+        ),
+        "Digital Register File": (
+            "Stores working values in the processor. The selected source registers (RS1 and RS2) provide "
+            "operands to the ALU; the destination path receives a result during write-back.",
+            "Register File → operand paths → ALU; result → Register File",
+            "The supplied diagram labels 32-bit register data paths."
+        ),
+        "ALU": (
+            "The Arithmetic Logic Unit performs arithmetic and logical operations such as addition, "
+            "subtraction, multiplication, division, comparisons, logical operations and bitwise operations.",
+            "Operand A + Operand B → ALU → result",
+            "The selected operation is controlled by the decoded instruction."
+        ),
+        "Accumulator and FLAG": (
+            "The accumulator can hold an arithmetic result. The FLAG block stores condition information "
+            "such as zero, negative, carry and overflow where those flags are implemented by the CPU design.",
+            "ALU result → Accumulator; ALU status → FLAG → Control Unit",
+            "Flags can influence conditional branches."
+        ),
+        "DSP Block": (
+            "The DSP block contains specialized units: MAC, Barrel Shifter, Bit Reverse, DSP Accumulator, "
+            "Circular Buffer and Loop Control. These support signal-processing operations and repeated data work.",
+            "Register / memory operands → DSP datapath → DSP accumulator / result",
+            "The DSP accumulator is labelled 64-bit in the supplied diagram."
+        ),
+        "Control Unit": (
+            "Coordinates the processor. It uses the decoded instruction and status information to control "
+            "register reads/writes, memory access, ALU selection, accumulator enables and DSP operations.",
+            "Decoder + flags → Control Unit → control signals to datapath blocks",
+            "The Control Unit coordinates the sequence; the ALU and DSP units perform their own operations."
+        ),
     }
-    for name,(desc,formula) in components.items():
-        with st.expander(name):
-            st.write(desc)
-            st.markdown(f'<div class="formula">{formula}</div>',unsafe_allow_html=True)
-    st.subheader("3. CPU123 compiler instruction format")
-    a,b,c = st.columns(3)
-    a.metric("Instruction word","24 bits"); b.metric("Opcode","8 bits"); c.metric("Operand","16 bits")
-    st.markdown('<div class="formula">Instruction = (opcode &lt;&lt; 16) | operand<br>24 = 8 + 16 bits</div>',unsafe_allow_html=True)
-    st.warning("Specification mismatch to resolve: the supplied architecture picture labels instruction width as 32-bit, while the compiler encoding is 24-bit (8-bit opcode + 16-bit operand). This dashboard documents the compiler format as 24-bit; confirm whether the diagram or encoder should change.")
-    st.subheader("4. Fetch → Decode → Execute cycle")
-    cols = st.columns(3)
-    for col,(title,desc,formula) in zip(cols,[
-      ("FETCH","Read instruction selected by PC.","IR ← IM[PC]"),
-      ("DECODE","Split opcode/operand and select control signals.","opcode = IR[23:16]"),
-      ("EXECUTE","Perform ALU, memory, branch or I/O operation.","R[d] ← ALU(A, B)")]):
-        with col:
-            st.markdown(f"**{title}**"); st.write(desc); st.code(formula)
-    st.subheader("5. Key formulas")
-    formulas = [
-      ("Field widths","W = W_opcode + W_operand = 8 + 16 = 24 bits"),
-      ("Unsigned opcode range","0 ≤ opcode ≤ 2⁸ − 1 = 255"),
-      ("Unsigned operand range","0 ≤ operand ≤ 2¹⁶ − 1 = 65,535"),
-      ("32-bit ALU addition","Y = (A + B) mod 2³²"),
-      ("Packed 24-bit instruction storage","3 bytes per instruction, if byte-packed"),
+
+    names = list(components.keys())
+    if "cpu123_arch_selected" not in st.session_state:
+        st.session_state.cpu123_arch_selected = "Program Memory"
+
+    # A compact tap-to-select block panel.
+    for start in range(0, len(names), 4):
+        cols = st.columns(4)
+        for col, name in zip(cols, names[start:start + 4]):
+            with col:
+                if st.button(name, key=f"arch_block_{start}_{name}", use_container_width=True,
+                             type="primary" if st.session_state.cpu123_arch_selected == name else "secondary"):
+                    st.session_state.cpu123_arch_selected = name
+
+    selected = st.session_state.cpu123_arch_selected
+    desc, flow, signal = components[selected]
+    st.markdown(f"#### {selected}")
+    st.write(desc)
+    st.markdown(f'<div class="formula">{flow}</div>', unsafe_allow_html=True)
+    st.info(signal)
+
+    st.markdown("### 2. Step-by-step instruction processing")
+    cycle = [
+        ("01 · FETCH", "The Program Counter identifies the next instruction address. The address travels through the program-address path to Program Memory. Program Memory returns the instruction to the Instruction Register."),
+        ("02 · DECODE", "The Instruction Register presents the instruction to the Decoder. The Decoder identifies the operation and fields, and the Control Unit determines which datapath resources are needed."),
+        ("03 · READ OPERANDS", "The Register File selects source registers such as RS1 and RS2. If the instruction needs memory data, the address path and DMAR select the required data-memory location."),
+        ("04 · EXECUTE", "The Control Unit selects the required unit. The ALU performs arithmetic/logical work, or the DSP block performs MAC, shifting, bit reversal, circular-buffer or loop operations."),
+        ("05 · UPDATE RESULT / FLAGS", "The result is held in the destination path or accumulator. Status flags are updated when applicable and can be sent back to the Control Unit."),
+        ("06 · WRITE BACK", "The result is written to the selected register or memory destination. The Control Unit manages the required write-enable and data-transfer signals."),
+        ("07 · NEXT INSTRUCTION", "For sequential execution, processing returns to FETCH with the next PC value. A branch, jump, call or return can select a different program address."),
+        ("08 · HALT / REPEAT", "If the instruction is HALT, execution stops. Otherwise, the processor repeats the fetch-decode-execute sequence for the next instruction."),
     ]
-    for title,formula in formulas:
-        with st.expander(title): st.code(formula)
-    st.info("The formulas explain the declared field widths and conventional processor flow. Verify exact bus widths, register count, PC increment and DSP behavior against the CPU123 ISA/VM implementation.")
 
+    if "cpu123_arch_step" not in st.session_state:
+        st.session_state.cpu123_arch_step = 0
 
+    step = st.session_state.cpu123_arch_step
+    step_title, step_desc = cycle[step]
+    st.progress((step + 1) / len(cycle), text=f"Processor cycle step {step + 1} of {len(cycle)}")
+    st.markdown(f"#### {step_title}")
+    st.write(step_desc)
 
+    c1, c2, c3 = st.columns([1, 1, 2])
+    with c1:
+        if st.button("← Previous", disabled=step == 0, use_container_width=True, key="arch_prev"):
+            st.session_state.cpu123_arch_step -= 1
+            st.rerun()
+    with c2:
+        if st.button("Next step →", disabled=step == len(cycle) - 1, type="primary",
+                     use_container_width=True, key="arch_next"):
+            st.session_state.cpu123_arch_step += 1
+            st.rerun()
+    with c3:
+        if st.button("↺ Restart cycle", use_container_width=True, key="arch_restart"):
+            st.session_state.cpu123_arch_step = 0
+            st.rerun()
+
+    with st.expander("Show all processor-cycle steps"):
+        for i, (title, detail) in enumerate(cycle, start=1):
+            st.markdown(f"**{i}. {title}**")
+            st.write(detail)
+
+    st.markdown("### 3. How a simple addition travels through CPU123")
+    st.code(
+        "Example operation: total = 2 + 3\\n\\n"
+        "1. FETCH:       PC selects the instruction.\\n"
+        "2. DECODE:      Decoder identifies an addition operation.\\n"
+        "3. READ:        Register paths provide values 2 and 3.\\n"
+        "4. EXECUTE:     ALU computes 2 + 3 = 5.\\n"
+        "5. FLAGS:       Status flags reflect the result.\\n"
+        "6. WRITE BACK:  Result 5 is stored in the destination.\\n"
+        "7. NEXT:        PC selects the next instruction.",
+        language="text",
+    )
+
+    st.markdown("### 4. Important architecture note")
+    st.warning(
+        "The supplied architecture drawing labels the memory interface as 24-bit address / 32-bit data "
+        "and shows 32-bit instruction data. The Python compiler backend discussed elsewhere in this app "
+        "uses a separate 24-bit instruction encoding (8-bit opcode + 16-bit operand). These are different "
+        "representations in the current project; do not assume the diagram's 32-bit RTL instruction format "
+        "and the compiler's 24-bit bytecode format are identical."
+    )
+    st.caption(
+        "Educational block-level explanation. Exact bus timing, control-signal polarity and implementation "
+        "details should be checked against the CPU123 RTL/ISA source."
+    )
 
 def processor_simulator():
     import streamlit.components.v1 as components
