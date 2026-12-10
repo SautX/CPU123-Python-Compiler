@@ -507,8 +507,8 @@ def processor_simulator():
 
     st.markdown("""
     <div class="hero">
-      <h1>CPU123 · Interactive Processor Simulator</h1>
-      <p>Dark-mode architecture workbench · guided wiring · multi-cycle execution</p>
+      <h1>CPU123 · Beginner-Friendly Manual Simulator</h1>
+      <p>Explore the processor visually, inspect every block, practise wires, and learn the instruction cycle one step at a time.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -518,70 +518,70 @@ def processor_simulator():
     else:
         st.warning("Reference image not found at assets/cpu123_architecture.jpg.")
 
-    st.caption("Manual lab: click a block to inspect it, drag blocks to rearrange the board, and connect orange OUT ports to cyan IN ports.")
+    st.caption("START HERE: choose a block to learn what it does · connect orange OUT to cyan IN · use Step to learn how an instruction moves through the CPU.")
 
     html = r"""
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#070d19;color:#e7efff;font:13px Inter,Segoe UI,Arial,sans-serif}
-.app{background:#0b1424;border:1px solid #253957;border-radius:14px;overflow:hidden;box-shadow:0 16px 40px #0008}
-.header{padding:15px 18px;background:linear-gradient(110deg,#132b4d,#101c32);border-bottom:1px solid #2c4568;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{font-size:20px;font-weight:800;letter-spacing:.3px}.brand small{display:block;color:#91a9ca;font-size:11px;font-weight:500;margin-top:4px}
+body{margin:0;background:#f3f7fc;color:#172b46;font:14px Inter,Segoe UI,Arial,sans-serif}
+.app{background:#ffffff;border:1px solid #d7e2ef;border-radius:16px;overflow:hidden;box-shadow:0 12px 32px #24466b18}
+.header{padding:18px 20px;background:linear-gradient(110deg,#123d70,#176b91 62%,#14877e);border-bottom:1px solid #c9d9e9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:white}
+.brand{font-size:20px;font-weight:800;letter-spacing:.3px}.brand small{display:block;color:#d7efff;font-size:11px;font-weight:500;margin-top:4px}
 .pill{border:1px solid #31557f;border-radius:20px;padding:6px 10px;color:#9edcff;background:#102844;font-size:11px}
-.toolbar{display:flex;gap:7px;flex-wrap:wrap;padding:11px 14px;background:#0d192b;border-bottom:1px solid #263a56}
-button{border:1px solid #3b5577;border-radius:8px;padding:9px 12px;background:#172840;color:#dceaff;font-weight:700;font-size:12px;cursor:pointer;transition:.15s}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;background:#edf4fb;border-bottom:1px solid #d7e2ef}
+button{border:1px solid #bfd0e2;border-radius:9px;padding:10px 13px;background:#ffffff;color:#24415f;font-weight:700;font-size:12px;cursor:pointer;transition:.15s}
 button:hover{filter:brightness(1.22);transform:translateY(-1px)}
 button:focus-visible{outline:2px solid #63d7ff;outline-offset:2px}
-button.primary{background:#1763a8;border-color:#3288d0;color:white}
-button.green{background:#087a68;border-color:#1aa68d;color:white}
-button.red{background:#792e43;border-color:#b34b66;color:white}
-button.gold{background:#73531d;border-color:#b88b39;color:white}
+button.primary{background:#176fc1;border-color:#176fc1;color:white}
+button.green{background:#07836f;border-color:#07836f;color:white}
+button.red{background:#b83c54;border-color:#b83c54;color:white}
+button.gold{background:#f1b642;border-color:#d99a20;color:#3d2b08}
 button.active{outline:2px solid #58d5ff}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:0;min-height:680px}
-.stage-area{min-width:0;padding:13px;background:#08111f}
-.board-wrap{width:100%;overflow:hidden;border:1px solid #294365;border-radius:12px;background:#07101d}
-#board{position:relative;width:1360px;height:930px;transform-origin:top left;background-color:#091525;background-image:linear-gradient(#1a2b43 1px,transparent 1px),linear-gradient(90deg,#1a2b43 1px,transparent 1px);background-size:22px 22px}
+.stage-area{min-width:0;padding:14px;background:#f7faff}
+.board-wrap{width:100%;overflow:hidden;border:1px solid #c6d8ea;border-radius:12px;background:#f1f6fc}
+#board{position:relative;width:1360px;height:930px;transform-origin:top left;background-color:#f7fbff;background-image:linear-gradient(#dce8f4 1px,transparent 1px),linear-gradient(90deg,#dce8f4 1px,transparent 1px);background-size:22px 22px}
 #wires{position:absolute;inset:0;width:1360px;height:930px;z-index:2;pointer-events:none;overflow:visible}
 .wire{fill:none;stroke:#29c9ef;stroke-width:2.5;opacity:.92;filter:drop-shadow(0 0 3px #14a8db88);marker-end:url(#arrow)}
 .wire.controlwire{stroke:#e7b95c;stroke-dasharray:6 4;filter:none}
 .wire.buswire{stroke:#8a9fff;stroke-width:3}
-.node{position:absolute;z-index:4;width:156px;min-height:104px;padding:7px 8px 6px;border:1px solid #3a638c;border-radius:10px;background:linear-gradient(145deg,#162c47,#102039);box-shadow:0 7px 16px #0006;color:#eaf4ff;text-align:center}
-.node.control{background:linear-gradient(145deg,#1c4771,#122b4a);border-color:#5c9fd1}
-.node.memory{background:linear-gradient(145deg,#302d60,#1b2043);border-color:#8178d4}
-.node.dsp{background:linear-gradient(145deg,#124b52,#102f3a);border-color:#45c5c5}
-.node.analog{background:linear-gradient(145deg,#174b3d,#102f2b);border-color:#48b98c}
-.node.busnode{width:340px;min-height:55px;padding:7px 10px;background:linear-gradient(90deg,#123d59,#13546a);border:1px solid #37a8c8}
+.node{position:absolute;z-index:4;width:156px;min-height:104px;padding:8px 9px 7px;border:1px solid #8aaecb;border-radius:12px;background:linear-gradient(145deg,#ffffff,#eaf4ff);box-shadow:0 5px 14px #24466b22;color:#193653;text-align:center;cursor:grab;user-select:none;transition:box-shadow .12s,border-color .12s}.node:active{cursor:grabbing}.node.selected{outline:3px solid #f2b544;box-shadow:0 0 0 5px #f2b54435,0 8px 18px #24466b30}
+.node.control{background:linear-gradient(145deg,#e0f1ff,#c5e3ff);border-color:#378bc4}
+.node.memory{background:linear-gradient(145deg,#eeeaff,#dcd6ff);border-color:#8272d7}
+.node.dsp{background:linear-gradient(145deg,#dcfbf6,#c2f0e8);border-color:#27a99d}
+.node.analog{background:linear-gradient(145deg,#e3f9e9,#c9f0d5);border-color:#3aa96d}
+.node.busnode{width:340px;min-height:55px;padding:7px 10px;background:linear-gradient(90deg,#d9f2ff,#bce8f8);border:1px solid #3ba6c8}
 .node .name{font-size:11px;font-weight:800;line-height:1.2;min-height:25px;display:flex;align-items:center;justify-content:center}
-.node .spec{font-size:9px;color:#9db7d5;line-height:1.2;min-height:13px}
+.node .spec{font-size:9px;color:#54728e;line-height:1.2;min-height:13px}
 .art{height:32px;margin:4px auto 3px;display:flex;align-items:center;justify-content:center}
 .art svg{width:100%;height:32px;max-width:132px}
-.node .desc{font-size:9px;color:#b8c9df;line-height:1.2;min-height:12px}
-.ports{display:flex;align-items:center;justify-content:space-between;margin-top:4px;color:#91a9c8;font-size:8px}
+.node .desc{font-size:9px;color:#476581;line-height:1.2;min-height:12px}
+.ports{display:flex;align-items:center;justify-content:space-between;margin-top:5px;color:#496783;font-size:8px;font-weight:800}
 .pin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #d8f6ff;vertical-align:middle;cursor:crosshair;box-shadow:0 0 0 1px #07101d}
 .pin.in{background:#1bb9dc}.pin.out{background:#f1a62e}.pin.selected{box-shadow:0 0 0 4px #f8d36d}
 .busnode .name{font-size:13px;min-height:18px}.busnode .spec{min-height:10px}
 .busnode .art{display:none}.busnode .desc{display:none}
-.sidebar{border-left:1px solid #263a56;background:#0d192b;padding:13px;min-width:0}
-.card{border:1px solid #2c4565;background:#101f34;border-radius:10px;padding:11px;margin-bottom:10px}
-.card h3{font-size:12px;margin:0 0 8px;color:#b9e7ff}
-.status{border-radius:8px;padding:10px;background:#172840;border:1px solid #385473;color:#d7e7fb;line-height:1.4;font-size:11px}
-.status.good{background:#10372f;border-color:#168c70;color:#9df1d6}
-.status.bad{background:#3a1d2a;border-color:#a84360;color:#ffc1ce}
-.status.warn{background:#392f19;border-color:#9e7a32;color:#ffe3a2}
-.small{font-size:10px;color:#91a9c8;line-height:1.45}
+.sidebar{border-left:1px solid #d7e2ef;background:#f0f6fc;padding:13px;min-width:0}
+.card{border:1px solid #d3e0ed;background:#ffffff;border-radius:11px;padding:12px;margin-bottom:10px;box-shadow:0 2px 7px #24466b0b}
+.card h3{font-size:12px;margin:0 0 8px;color:#17618e}
+.status{border-radius:8px;padding:10px;background:#edf5ff;border:1px solid #c4d9ed;color:#294b6b;line-height:1.5;font-size:11px}
+.status.good{background:#e5f8ef;border-color:#68c99b;color:#176341}
+.status.bad{background:#fff0f2;border-color:#e49aaa;color:#9c2d43}
+.status.warn{background:#fff7df;border-color:#e5c46d;color:#75500b}
+.small{font-size:10px;color:#526e89;line-height:1.55}
 .stage-list{display:grid;gap:5px}
-.stage-item{border:1px solid #2b405d;border-radius:7px;padding:7px 8px;font-size:10px;color:#a8bdd8;background:#0b1728}
-.stage-item.active{border-color:#35c4e9;background:#12344b;color:#e3f9ff;box-shadow:inset 3px 0 #35c4e9}
-.stage-item.done{border-color:#217d69;color:#9fe9d4}
-#report{white-space:pre-wrap;font:10px/1.5 Consolas,monospace;color:#c1d4eb;max-height:190px;overflow:auto}
-.manual{padding:14px;background:#0b1728;border-top:1px solid #263a56}
-.manual h2{font-size:15px;margin:0 0 10px;color:#c9edff}
+.stage-item{border:1px solid #d7e2ef;border-radius:7px;padding:8px;font-size:10px;color:#526e89;background:#f7faff}
+.stage-item.active{border-color:#2a9acb;background:#e5f6ff;color:#15577d;box-shadow:inset 3px 0 #35a8d5}
+.stage-item.done{border-color:#75c7a0;color:#23764f;background:#eaf8f0}
+#report{white-space:pre-wrap;font:10px/1.55 Consolas,monospace;color:#36536f;max-height:190px;overflow:auto}
+.manual{padding:16px;background:#f3f8fd;border-top:1px solid #d7e2ef}
+.manual h2{font-size:16px;margin:0 0 12px;color:#175b87}
 .manual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.manual-step{background:#101f34;border:1px solid #2c4565;border-radius:9px;padding:10px}
-.manual-step b{color:#8ddfff;font-size:11px}.manual-step p{margin:5px 0 0;color:#b1c5de;font-size:10px;line-height:1.45}
+.manual-step{background:#ffffff;border:1px solid #d3e0ed;border-radius:10px;padding:12px;box-shadow:0 2px 7px #24466b0b}
+.manual-step b{color:#176d9c;font-size:12px}.manual-step p{margin:6px 0 0;color:#526e89;font-size:11px;line-height:1.55}
 .connection-list{columns:2;column-gap:24px;margin:0;padding-left:17px;color:#b6c9e1;font-size:10px;line-height:1.6}
-.footer{padding:9px 14px;background:#08111e;border-top:1px solid #243a56;color:#718ba9;font-size:10px}
+.footer{padding:10px 14px;background:#edf4fb;border-top:1px solid #d7e2ef;color:#617c96;font-size:10px}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.sidebar{border-left:0;border-top:1px solid #263a56}.manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.manual-grid{grid-template-columns:1fr}.connection-list{columns:1}}
 </style></head><body>
@@ -603,23 +603,24 @@ button.active{outline:2px solid #58d5ff}
   <div class="stage-area"><div class="board-wrap" id="boardWrap"><div id="board"><svg id="wires" viewBox="0 0 1360 930"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L0 6 L6 3z" fill="#29c9ef"/></marker></defs></svg></div></div></div>
   <aside class="sidebar">
    <div class="card"><h3>SIMULATOR STATUS</h3><div id="status" class="status warn">Ready. Reference connections are loaded. Press Validate to check the complete architecture.</div></div>
+   <div class="card"><h3>SELECTED COMPONENT · WHAT DOES IT DO?</h3><div id="componentInfo" class="small">Click any component box on the board. Its role, inputs, outputs and practical example will appear here.</div></div>
    <div class="card"><h3>INSTRUCTION FLOW</h3><div id="stageList" class="stage-list"></div><p id="stageText" class="small">Press Step to move through the CPU123 execution cycle.</p></div>
    <div class="card"><h3>CONNECTION REPORT</h3><div id="report">CPU123 architecture loaded.</div></div>
    <div class="card"><h3>PORT LEGEND</h3><div class="small"><span style="color:#f1a62e">● OUT</span> source signal<br><span style="color:#1bb9dc">● IN</span> destination signal<br><span style="color:#29c9ef">━</span> data / datapath wire<br><span style="color:#e7b95c">┄</span> control signal<br><span style="color:#8a9fff">━</span> bus connection</div></div>
   </aside>
  </div>
  <section class="manual" id="manual">
-  <h2>📘 STEP-BY-STEP MANUAL · BUILD AND UNDERSTAND CPU123</h2>
+  <h2>📘 EASY MANUAL · LEARN THE CPU123 BOARD FROM ZERO</h2>
   <div class="manual-grid">
-   <div class="manual-step"><b>01 · Read the architecture</b><p>Control Unit is the coordinator. PC, SP, PMAR and DMAR use 24-bit addresses. IR and the datapath use 32-bit words. DSP has a 64-bit accumulator.</p></div>
-   <div class="manual-step"><b>02 · Understand the ports</b><p>Orange OUT is a signal source. Cyan IN is a destination. Click OUT first, then IN. The wire appears between the selected ports.</p></div>
+   <div class="manual-step"><b>01 · Read the architecture</b><p>Start with the supplied diagram above. The Control Unit coordinates the processor. PC, SP, PMAR and DMAR are labelled 24-bit. The main data paths are labelled 32-bit. The DSP accumulator is labelled 64-bit.</p></div>
+   <div class="manual-step"><b>02 · Understand the ports</b><p>Every block has two small round ports. Orange OUT sends information. Blue IN receives information. Click the orange dot first, then the blue dot. A curved wire will appear. To cancel a selected OUT, click it again or choose another OUT. Drag a block by its body to move it; wires follow the block.</p></div>
    <div class="manual-step"><b>03 · Instruction fetch</b><p>PC → PMAR → Program Memory → IR → Control Unit. The PC supplies the 24-bit address; Program Memory returns a 32-bit instruction.</p></div>
    <div class="manual-step"><b>04 · Decode and execute</b><p>The multi-cycle FSM decodes IR and selects Register, ALU, DSP/MAC, Memory or Analog operation. Control wires are shown dashed gold.</p></div>
    <div class="manual-step"><b>05 · Data and address buses</b><p>Register File, ALU, DSP and Data Memory exchange data on the 32-bit bus. DMAR and memory use the 24-bit address bus.</p></div>
    <div class="manual-step"><b>06 · Write back and branch</b><p>ALU status returns to Control Unit. Results travel through WRITE BACK to Register File. NEXT INSTRUCTION returns to FETCH or selects HALT.</p></div>
    <div class="manual-step"><b>07 · Validate</b><p>Press Validate. The report shows connected and missing paths. Auto-connect restores all reference wires without moving components.</p></div>
-   <div class="manual-step"><b>08 · Run step-by-step</b><p>Step advances one execution stage. Run flow plays the full sequence. Reset simulation restarts the stage counter and preserves wiring.</p></div>
-   <div class="manual-step"><b>09 · Manual wiring practice</b><p>Clear wires removes all connections. Select an orange OUT and cyan IN port to practice connecting the architecture yourself.</p></div>
+   <div class="manual-step"><b>08 · Run step-by-step</b><p>Step moves forward by one stage. Run flow plays the stages automatically. Reset simulation returns to the beginning but keeps your current wires. HALT stops the running sequence.</p></div>
+   <div class="manual-step"><b>09 · Manual wiring practice</b><p>Press Clear wires to start from a blank board. Make a path by selecting OUT → IN. Press Validate to compare your wiring with the simulator's reference paths. Auto-connect restores the reference layout.</p></div>
   </div>
   <div id="connectionPanel" style="display:none;margin-top:12px;border-top:1px solid #2b405d;padding-top:10px">
    <h2>COMPLETE REFERENCE CONNECTION FLOW</h2><ol class="connection-list" id="connectionList"></ol>
@@ -739,7 +740,7 @@ function createNode(p){
 }
 parts.forEach(createNode);
 function createBus(id,title,x,y){
- const n=document.createElement("div");n.className="node busnode";n.style.width="620px";n.id="node-"+id;n.style.left=x+"px";n.style.top=y+"px";
+ const n=document.createElement("div");n.className="node busnode";n.dataset.id=id;n.style.width="620px";n.id="node-"+id;n.style.left=x+"px";n.style.top=y+"px";
  n.innerHTML=`<div class="name">${title}</div><div class="spec">Shared system bus</div><div class="ports"><span><i class="pin in" data-id="${id}" data-kind="in"></i> IN</span><span>OUT <i class="pin out" data-id="${id}" data-kind="out"></i></span></div>`;
  board.appendChild(n);
 }
@@ -762,14 +763,60 @@ function drawWires(){
 function connect(from,to,type="data",manual=true){
  if(!wires.some(w=>w[0]===from&&w[1]===to)){wires.push([from,to,type]);drawWires()}
 }
+// Select a component to read its explanation in the right-hand panel.
+const componentHelp={
+ control:"CONTROL UNIT — the coordinator. It reads the decoded instruction and sends control signals to PC, registers, ALU, memory, DSP and analog blocks. Inputs: instruction + flags. Outputs: control enables and selections.",
+ pc:"PROGRAM COUNTER — stores the address of the next instruction. It normally advances to the next instruction, or receives a new address after a branch or jump. Width shown in the supplied diagram: 24 bits.",
+ sp:"STACK POINTER — tracks the current stack location used by stack operations, calls and returns. The supplied diagram labels it 24-bit.",
+ regs:"DIGITAL REGISTER FILE — stores working values. RS1 and RS2 provide operands; the write-back path stores a result. The diagram shows 32-bit register data.",
+ pmar:"PMAR — Program Memory Address Register. Holds the program-memory address supplied by the instruction-fetch path. Address width shown: 24 bits.",
+ progmem:"PROGRAM MEMORY — stores instructions. The PC/PMAR path selects an address; the instruction is transferred toward the Instruction Register. The diagram labels 32-bit data.",
+ ir:"INSTRUCTION REGISTER — temporarily holds the fetched instruction so the decoder and Control Unit can interpret it. The diagram labels it 32-bit.",
+ alu:"ALU — Arithmetic Logic Unit. Performs the arithmetic or logical operation selected by the Control Unit, using values from the register datapath.",
+ flags:"FLAG — stores status information produced by the ALU. Status can be used by the Control Unit when deciding conditional program flow. Exact flag set depends on implementation.",
+ dsp:"DSP BLOCK — specialised signal-processing section shown with MAC, barrel shifter, bit reverse, circular buffer and loop-control units.",
+ acc:"DSP ACCUMULATOR — stores the DSP result. The supplied diagram labels this accumulator 64-bit.",
+ dmar:"DMAR — Digital Memory Address Register. Holds the address used to access Digital Data Memory. Address width shown: 24 bits.",
+ datamem:"DIGITAL DATA MEMORY — stores data values. The diagram labels 24-bit addressing and 32-bit data.",
+ analog:"ANALOG CONTROL — coordinates the analog functions shown on the left of the supplied diagram, including ADC/DAC and analog operations.",
+ adc:"ADC CONTROL — represents the analog-to-digital conversion control path. An ADC converts an analog input into a digital value.",
+ dac:"DAC CONTROL — represents the digital-to-analog conversion control path. A DAC converts a digital value into an analog output.",
+ analogio:"ANALOG I/O — interface between the processor's analog functions and external signal paths.",
+ sensors:"SENSORS — provide physical-world signals to the analog input path. This is a conceptual interface in this block-level simulator.",
+ actuators:"ACTUATORS — receive output/control signals from the analog output path. This is a conceptual interface in this block-level simulator.",
+ writeback:"WRITE BACK — represents the result-return path that commits a completed result to the destination register or storage location.",
+ next:"NEXT INSTRUCTION? — chooses whether execution returns to FETCH for another instruction or stops at HALT.",
+ halt:"CPU123 HALT — terminal stopped state. Press Reset simulation to restart the teaching sequence."
+};
+let activeDrag=null;
+board.addEventListener("pointerdown",e=>{
+ const node=e.target.closest(".node");if(!node||e.target.closest(".pin"))return;
+ activeDrag={node,startX:e.clientX,startY:e.clientY,left:parseFloat(node.style.left)||0,top:parseFloat(node.style.top)||0,moved:false};
+ node.setPointerCapture?.(e.pointerId);
+});
+board.addEventListener("pointermove",e=>{
+ if(!activeDrag)return;const dx=(e.clientX-activeDrag.startX)/scale,dy=(e.clientY-activeDrag.startY)/scale;
+ if(Math.abs(dx)+Math.abs(dy)>3)activeDrag.moved=true;
+ activeDrag.node.style.left=Math.max(0,Math.min(1360-activeDrag.node.offsetWidth,activeDrag.left+dx))+"px";
+ activeDrag.node.style.top=Math.max(0,Math.min(930-activeDrag.node.offsetHeight,activeDrag.top+dy))+"px";
+ drawWires();
+});
+board.addEventListener("pointerup",()=>{activeDrag=null});
 board.addEventListener("click",e=>{
+ const node=e.target.closest(".node");
+ if(node&&!e.target.closest(".pin")){
+  if(node.dataset.id){board.querySelectorAll(".node").forEach(n=>n.classList.remove("selected"));node.classList.add("selected");
+   const key=node.dataset.id;document.getElementById("componentInfo").textContent=componentHelp[key]||"Shared bus: carries information between connected CPU blocks.";
+  }
+  return;
+ }
  const pin=e.target.closest(".pin");if(!pin)return;
  const id=pin.dataset.id,kind=pin.dataset.kind;
- if(kind==="out"){selectedSource=id;board.querySelectorAll(".pin").forEach(x=>x.classList.remove("selected"));pin.classList.add("selected");setStatus("Selected "+id+" OUT. Now choose a cyan IN port.","warn");return}
+ if(kind==="out"){if(selectedSource===id){selectedSource=null;pin.classList.remove("selected");setStatus("OUT selection cancelled. Select an orange OUT to begin a new wire.","warn");return}selectedSource=id;board.querySelectorAll(".pin").forEach(x=>x.classList.remove("selected"));pin.classList.add("selected");setStatus("Step 1/2: "+id+" OUT selected. Now click a blue IN port on the receiving block.","warn");return}
  if(!selectedSource){setStatus("Choose an orange OUT port first.","bad");return}
  if(selectedSource===id){setStatus("Choose a different destination component.","bad");return}
  if(wires.some(w=>w[0]===selectedSource&&w[1]===id)){setStatus("That directional connection already exists.","warn");return}
- const from=selectedSource;selectedSource=null;board.querySelectorAll(".pin").forEach(x=>x.classList.remove("selected"));connect(from,id,"data");setStatus("Connected: "+from+" → "+id,"good");
+ const from=selectedSource;selectedSource=null;board.querySelectorAll(".pin").forEach(x=>x.classList.remove("selected"));connect(from,id,"data");setStatus("Connected successfully: "+from+" OUT → "+id+" IN. You can now make another connection.","good");
 });
 function validate(){
  const missing=paths.filter(w=>!wires.some(x=>x[0]===w[0]&&x[1]===w[1]));
@@ -839,7 +886,7 @@ function fitBoard(){
  wrap.style.height=(930*scale+2)+"px";
  drawWires();
 }
-renderStages();autoConnect();fitBoard();
+renderStages();autoConnect();document.getElementById("componentInfo").textContent=componentHelp.control;document.getElementById("node-control").classList.add("selected");fitBoard();
 window.addEventListener("resize",fitBoard);
 </script></body></html>
 """
