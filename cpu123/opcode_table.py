@@ -1,3 +1,4 @@
+
 """CPU123 opcode metadata and lookup utilities."""
 
 from __future__ import annotations
@@ -69,7 +70,12 @@ def _add(
 
 # System and data movement
 _add(Opcode.NOP, InstructionFormat.NONE, "No operation")
-_add(Opcode.HALT, InstructionFormat.NONE, "Stop execution", side_effect=True)
+_add(
+    Opcode.HALT,
+    InstructionFormat.NONE,
+    "Stop execution",
+    side_effect=True,
+)
 
 _add(
     Opcode.LOAD_CONST,
@@ -109,6 +115,7 @@ _add(
     side_effect=True,
 )
 
+
 # Integer arithmetic
 for opcode, description, latency in [
     (Opcode.ADD_I, "Integer addition", 1),
@@ -136,6 +143,7 @@ for opcode, description in [
         description,
     )
 
+
 # Floating-point arithmetic
 for opcode, description, latency in [
     (Opcode.ADD_F, "Floating-point addition", 2),
@@ -161,6 +169,7 @@ for opcode, description in [
         description,
     )
 
+
 # Comparisons
 for opcode, description in [
     (Opcode.CMP_EQ, "Compare equality"),
@@ -175,6 +184,7 @@ for opcode, description in [
         InstructionFormat.THREE_REGISTERS,
         description,
     )
+
 
 # Logical operations
 _add(
@@ -194,6 +204,7 @@ _add(
     InstructionFormat.TWO_REGISTERS,
     "Logical NOT",
 )
+
 
 # Bitwise operations
 for opcode, description in [
@@ -215,6 +226,7 @@ _add(
     "Bitwise NOT",
 )
 
+
 # Conversion
 _add(
     Opcode.INT_TO_FLOAT,
@@ -227,6 +239,7 @@ _add(
     InstructionFormat.TWO_REGISTERS,
     "Convert float to integer",
 )
+
 
 # Control flow
 _add(
@@ -250,6 +263,7 @@ _add(
     side_effect=True,
 )
 
+
 # Input/output
 for opcode, description in [
     (Opcode.PRINT_INT, "Print an integer"),
@@ -264,17 +278,48 @@ for opcode, description in [
         side_effect=True,
     )
 
+
+# Return and runtime exceptions
 _add(
     Opcode.RETURN,
     InstructionFormat.REGISTER_ONLY,
     "Return a register value",
     side_effect=True,
 )
+
 _add(
     Opcode.RAISE_RANGE_STEP_ZERO,
     InstructionFormat.NONE,
     "Raise ValueError when range() step is zero",
     side_effect=True,
+)
+
+
+# Function calls and runtime conversion
+_add(
+    Opcode.CALL,
+    InstructionFormat.ABSOLUTE_ADDRESS,
+    "Call a function and save the return address",
+    side_effect=True,
+)
+
+_add(
+    Opcode.LOAD_ARG,
+    InstructionFormat.REGISTER_STACK,
+    "Load a function argument into a register",
+)
+
+_add(
+    Opcode.SET_ARG,
+    InstructionFormat.REGISTER_STACK,
+    "Store an outgoing function argument",
+    side_effect=True,
+)
+
+_add(
+    Opcode.TO_STRING,
+    InstructionFormat.TWO_REGISTERS,
+    "Convert a register value to a string",
 )
 
 

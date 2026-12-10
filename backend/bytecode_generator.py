@@ -81,6 +81,11 @@ class CPU123Opcode(IntEnum):
     PRINT_BOOL = 0x52
     PRINT_ANY = 0x53
     RETURN = 0x54
+    RAISE_RANGE_STEP_ZERO = 0x55
+    CALL = 0x56
+    LOAD_ARG = 0x57
+    TO_STRING = 0x58
+    SET_ARG = 0x59
 
 
 @dataclass(frozen=True)
@@ -422,12 +427,33 @@ class BytecodeGenerator:
 
         operand = 0
 
-        if op in {
-          "NOP",
-          "HALT",
-         "RAISE_RANGE_STEP_ZERO"
-         }:
-            pass
+        if op in {"NOP", "HALT", "RAISE_RANGE_STEP_ZERO"}:
+            if ops:
+                raise BytecodeGenerationError(f"{op} expects no operands")
+
+        elif op == "CALL":
+            if len(ops) != 1:
+                raise BytecodeGenerationError("CALL expects one function label")
+            target = self._label_name(ops[0])
+            if target not in labels:
+                raise BytecodeGenerationError(f"Undefined function label: {target}")
+            operand = labels[target]
+            if not 0 <= operand <= 0xFFFF:
+                raise BytecodeGenerationError("CALL target exceeds 16-bit address range")
+
+        elif op in {"LOAD_ARG", "SET_ARG"}:
+            if len(ops) != 2:
+                raise BytecodeGenerationError(f"{op} expects (register, argument_slot)")
+            slot_operand = ops[1]
+            if slot_operand.kind != "imm":
+                raise BytecodeGenerationError(f"{op} argument slot must be an immediate")
+            slot = int(slot_operand.value)
+            if not 0 <= slot <= 0x0FFF:
+                raise BytecodeGenerationError(f"Argument slot out of range: {slot}")
+            operand = (self._reg_code(ops[0]) << 12) | slot
+
+        elif op == "TO_STRING":
+            operand = self._pack_two_registers(ops)
 
         elif op == "LOAD_CONST":
             if len(ops) != 2 or ops[1].kind != "imm":

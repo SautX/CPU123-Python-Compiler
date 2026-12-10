@@ -1,3 +1,4 @@
+
 """CPU123 instruction set definitions.
 
 Instruction width: 24 bits
@@ -93,6 +94,12 @@ class Opcode(IntEnum):
     PRINT_ANY = 0x53
     RETURN = 0x54
     RAISE_RANGE_STEP_ZERO = 0x55
+
+    # Function calls and runtime conversion
+    CALL = 0x56
+    LOAD_ARG = 0x57
+    TO_STRING = 0x58
+    SET_ARG = 0x59
 
 
 class InstructionFormat(Enum):

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-import opcode
 from typing import Any, Callable
 
 from .instruction_set import Opcode
@@ -92,6 +91,15 @@ class CPU123VirtualMachine:
         self.instructions_executed = 0
         self._loaded = False
 
+        # CPU123 v1 calling convention:
+        # - SET_ARG places values in numbered argument slots.
+        # - CALL saves caller state and jumps to the function.
+        # - LOAD_ARG reads the active function's argument slots.
+        # - R0 carries a function's return value.
+        self._call_stack: list[dict[str, Any]] = []
+        self._pending_arguments: dict[int, Any] = {}
+        self._current_arguments: list[Any] = []
+
     @property
     def pc(self) -> int:
         return self.control.pc
@@ -107,6 +115,8 @@ class CPU123VirtualMachine:
         symbols: list[str] | None = None,
     ) -> None:
         """Load a complete executable, raw byte stream, or decoded instructions."""
+        # Prevent an old program from remaining active if loading fails.
+        self._loaded = False
 
         try:
             if isinstance(program, ExecutableImage):
@@ -155,6 +165,11 @@ class CPU123VirtualMachine:
                 image.constants
             )
             self.symbols = list(image.symbols)
+            # Reset CPU state before loading a new program.
+            self.registers.reset()
+            self.memory.reset()
+            self.flags.reset()
+            self.alu.reset_statistics()
 
             self.control.set_program_length(
                 len(self.instructions)
@@ -164,6 +179,9 @@ class CPU123VirtualMachine:
 
             self.output.clear()
             self.instructions_executed = 0
+            self._call_stack.clear()
+            self._pending_arguments.clear()
+            self._current_arguments = []
 
             self._loaded = True
 
@@ -217,6 +235,9 @@ class CPU123VirtualMachine:
 
         self.output.clear()
         self.instructions_executed = 0
+        self._call_stack.clear()
+        self._pending_arguments.clear()
+        self._current_arguments = []
 
     def _register(self, index: int) -> Any:
         return self.registers.read(index)
@@ -341,10 +362,41 @@ class CPU123VirtualMachine:
         if opcode == Opcode.HALT:
             self.control.halt()
             return
+
         if opcode == Opcode.RAISE_RANGE_STEP_ZERO:
-            raise ValueError(
-                "range() arg 3 must not be zero"
-            )
+            raise CPU123RuntimeError("range() arg 3 must not be zero")
+
+        # Function call ABI. CALL's operand is a 16-bit absolute address.
+        if opcode == Opcode.SET_ARG:
+            register, slot = self._decode_register_index(operand)
+            self._pending_arguments[slot] = self._register(register)
+            return
+
+        if opcode == Opcode.LOAD_ARG:
+            register, slot = self._decode_register_index(operand)
+            if not 0 <= slot < len(self._current_arguments):
+                raise CPU123RuntimeError(
+                    f"Function argument slot {slot} is not available"
+                )
+            self._write_register(register, self._current_arguments[slot])
+            return
+
+        if opcode == Opcode.CALL:
+            arguments = [
+                self._pending_arguments[index]
+                for index in sorted(self._pending_arguments)
+            ]
+            self._pending_arguments.clear()
+            self._call_stack.append({
+                "return_pc": self.control.pc,
+                "registers": self.registers.snapshot(),
+                "variables": self.memory.dump_variables(),
+                "stack": self.memory.dump_stack(),
+                "arguments": self._current_arguments,
+            })
+            self._current_arguments = arguments
+            self.control.jump(operand)
+            return
 
         # Constants and variables
         if opcode == Opcode.LOAD_CONST:
@@ -385,6 +437,11 @@ class CPU123VirtualMachine:
                 self._register(register)
             )
 
+            return
+
+        if opcode == Opcode.TO_STRING:
+            destination, source = self._decode_two(operand)
+            self._write_register(destination, str(self._register(source)))
             return
 
         # Register movement
@@ -517,14 +574,30 @@ class CPU123VirtualMachine:
             self._print_value(value)
             return
 
-        # Function return
+        # Function return. R0 is the ABI return register after restoring caller state.
         if opcode == Opcode.RETURN:
-            register = (operand >> 12) & 0xF
+            value = None
+            if operand != 0xFFFF:
+                if operand & 0x0FFF:
+                    raise CPU123RuntimeError(
+                        f"Invalid RETURN operand encoding: 0x{operand:04X}"
+                    )
+                register = (operand >> 12) & 0xF
+                value = self._register(register)
 
-            self.control.set_return_value(
-                self._register(register)
-            )
+            if not self._call_stack:
+                self.control.set_return_value(value)
+                return
 
+            frame = self._call_stack.pop()
+            self.registers.load_snapshot(frame["registers"])
+            self.memory.variables.clear()
+            self.memory.variables.update(frame["variables"])
+            self.memory.stack.clear()
+            self.memory.stack.update(frame["stack"])
+            self._current_arguments = frame["arguments"]
+            self.control.jump(frame["return_pc"])
+            self._write_register(0, value)
             return
 
         raise CPU123RuntimeError(

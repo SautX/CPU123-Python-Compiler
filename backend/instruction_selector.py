@@ -443,11 +443,7 @@ class InstructionSelector:
                 {}
             )
 
-            helper = (
-                _constant_value(args[0])
-                if args
-                else None
-            )
+            helper = _constant_value(args[0]) if args else None
 
             if (
                 isinstance(metadata, dict)
@@ -463,9 +459,6 @@ class InstructionSelector:
                     )
                 ]
 
-            # User-defined functions use the IR ABI documented by
-            # IRGenerator: arguments are passed in order and copied by the
-            # callee from $arg0, $arg1, ... .
             if (
                 isinstance(metadata, dict)
                 and metadata.get("call_kind") == "user_function"
@@ -476,8 +469,8 @@ class InstructionSelector:
                         "User-function CALL is missing function_name"
                     )
 
-                expected_count = metadata.get("argument_count")
                 call_args = args[1:] if args else []
+                expected_count = metadata.get("argument_count")
                 if expected_count is not None and expected_count != len(call_args):
                     raise InstructionSelectionError(
                         f"CALL to {function_name!r} declares "
@@ -485,33 +478,46 @@ class InstructionSelector:
                     )
 
                 prefix, argument_ops = self._materialize_inputs(
-                    call_args, instruction
+                    call_args,
+                    instruction,
+                    dtype
                 )
-                call_operands = []
-                if dest_raw is not None:
-                    call_operands.append(self._operand(dest_raw, dtype))
 
-                call_operands.append(
-                    MachineOperand.label(f"FUNC_{function_name}")
-                )
-                call_operands.extend(argument_ops)
-
-                call_metadata = dict(metadata)
-                call_metadata["argument_count"] = len(argument_ops)
-                call_metadata["has_return_value"] = dest_raw is not None
-                call_metadata["calling_convention"] = (
-                    call_metadata.get("calling_convention", "cpu123_v1")
-                )
+                for index, argument in enumerate(argument_ops):
+                    prefix.append(
+                        self._make(
+                            "SET_ARG",
+                            (
+                                argument,
+                                MachineOperand.imm(index, "INT")
+                            ),
+                            argument.data_type,
+                            instruction
+                        )
+                    )
 
                 prefix.append(
-                    SelectedInstruction(
+                    self._make(
                         "CALL",
-                        tuple(call_operands),
+                        (MachineOperand.label(f"FUNC_{function_name}"),),
                         dtype,
-                        _get_attr(instruction, ("line", "line_number", "lineno")),
-                        call_metadata,
+                        instruction
                     )
                 )
+
+                if dest_raw is not None:
+                    prefix.append(
+                        self._make(
+                            "MOV",
+                            (
+                                self._operand(dest_raw, dtype),
+                                MachineOperand.reg("R0", dtype)
+                            ),
+                            dtype,
+                            instruction
+                        )
+                    )
+
                 return prefix
 
             raise InstructionSelectionError(
@@ -756,6 +762,35 @@ class InstructionSelector:
                 raise InstructionSelectionError(
                     f"{raw_op} is missing its source"
                 )
+
+            instruction_metadata = _get_attr(
+                instruction,
+                ("metadata", "attrs"),
+                {}
+            )
+
+            if (
+                op == "MOV"
+                and isinstance(instruction_metadata, dict)
+                and instruction_metadata.get("function_parameter") is True
+            ):
+                argument_index = instruction_metadata.get("argument_index")
+                if argument_index is None:
+                    raise InstructionSelectionError(
+                        "Function parameter is missing argument_index"
+                    )
+
+                return [
+                    self._make(
+                        "LOAD_ARG",
+                        (
+                            self._operand(dest_raw, dtype),
+                            MachineOperand.imm(int(argument_index), "INT")
+                        ),
+                        dtype,
+                        instruction
+                    )
+                ]
 
             if op == "MOV":
                 source = self._operand(source_raw, dtype)
@@ -1042,7 +1077,7 @@ def instruction_defs_uses(
         "NOP", "HALT", "JUMP", "JUMP_IF_FALSE",
         "JUMP_IF_TRUE", "LABEL", "PRINT", "RETURN",
         "STORE_VAR", "STORE_SPILL",
-        "RAISE_RANGE_STEP_ZERO"
+        "RAISE_RANGE_STEP_ZERO", "SET_ARG"
     }
 
     defs: set[str] = set()
@@ -1057,9 +1092,11 @@ def instruction_defs_uses(
 
     start = 0 if op in no_def else 1
     if op == "CALL":
-        # CALL operands are [optional result, target label, arguments...].
-        # A void CALL starts with the target label.
-        start = 2 if ops and ops[0].kind in {"vreg", "reg"} else 1
+        # CALL contains only its target label; arguments are set by SET_ARG.
+        start = 0
+    elif op == "SET_ARG":
+        # SET_ARG reads its first operand; its second operand is an immediate slot.
+        start = 0
 
     if op == "STORE_VAR":
         start = 1
@@ -1094,5 +1131,6 @@ def is_side_effecting(
         "JUMP_IF_TRUE",
         "LABEL",
         "CALL",
+        "SET_ARG",
         "RAISE_RANGE_STEP_ZERO",
     }
