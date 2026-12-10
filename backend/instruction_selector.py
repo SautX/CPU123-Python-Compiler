@@ -463,6 +463,57 @@ class InstructionSelector:
                     )
                 ]
 
+            # User-defined functions use the IR ABI documented by
+            # IRGenerator: arguments are passed in order and copied by the
+            # callee from $arg0, $arg1, ... .
+            if (
+                isinstance(metadata, dict)
+                and metadata.get("call_kind") == "user_function"
+            ):
+                function_name = metadata.get("function_name") or helper
+                if not isinstance(function_name, str) or not function_name:
+                    raise InstructionSelectionError(
+                        "User-function CALL is missing function_name"
+                    )
+
+                expected_count = metadata.get("argument_count")
+                call_args = args[1:] if args else []
+                if expected_count is not None and expected_count != len(call_args):
+                    raise InstructionSelectionError(
+                        f"CALL to {function_name!r} declares "
+                        f"{expected_count} arguments but has {len(call_args)}"
+                    )
+
+                prefix, argument_ops = self._materialize_inputs(
+                    call_args, instruction
+                )
+                call_operands = []
+                if dest_raw is not None:
+                    call_operands.append(self._operand(dest_raw, dtype))
+
+                call_operands.append(
+                    MachineOperand.label(f"FUNC_{function_name}")
+                )
+                call_operands.extend(argument_ops)
+
+                call_metadata = dict(metadata)
+                call_metadata["argument_count"] = len(argument_ops)
+                call_metadata["has_return_value"] = dest_raw is not None
+                call_metadata["calling_convention"] = (
+                    call_metadata.get("calling_convention", "cpu123_v1")
+                )
+
+                prefix.append(
+                    SelectedInstruction(
+                        "CALL",
+                        tuple(call_operands),
+                        dtype,
+                        _get_attr(instruction, ("line", "line_number", "lineno")),
+                        call_metadata,
+                    )
+                )
+                return prefix
+
             raise InstructionSelectionError(
                 f"Unsupported CALL instruction: {helper!r}"
             )
@@ -1005,6 +1056,10 @@ def instruction_defs_uses(
         defs.add(str(ops[0].value))
 
     start = 0 if op in no_def else 1
+    if op == "CALL":
+        # CALL operands are [optional result, target label, arguments...].
+        # A void CALL starts with the target label.
+        start = 2 if ops and ops[0].kind in {"vreg", "reg"} else 1
 
     if op == "STORE_VAR":
         start = 1
@@ -1038,5 +1093,6 @@ def is_side_effecting(
         "JUMP_IF_FALSE",
         "JUMP_IF_TRUE",
         "LABEL",
+        "CALL",
         "RAISE_RANGE_STEP_ZERO",
     }
