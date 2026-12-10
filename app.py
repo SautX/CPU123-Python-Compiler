@@ -512,6 +512,14 @@ def processor_simulator():
     </div>
     """, unsafe_allow_html=True)
 
+    reference_image = ROOT / "assets" / "cpu123_architecture.jpg"
+    if reference_image.exists():
+        st.image(str(reference_image), caption="Reference architecture supplied for this CPU123 manual simulator", use_container_width=True)
+    else:
+        st.warning("Reference image not found at assets/cpu123_architecture.jpg.")
+
+    st.caption("Manual lab: click a block to inspect it, drag blocks to rearrange the board, and connect orange OUT ports to cyan IN ports.")
+
     html = r"""
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -835,7 +843,7 @@ renderStages();autoConnect();fitBoard();
 window.addEventListener("resize",fitBoard);
 </script></body></html>
 """
-    components.html(html, height=1750, scrolling=True)
+    components.html(html, height=1900, scrolling=True)
 
 with st.sidebar:
     st.title("⚙️ CPU123 Studio")
